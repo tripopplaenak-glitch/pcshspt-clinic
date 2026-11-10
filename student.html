@@ -8,7 +8,7 @@
   <meta http-equiv="Expires" content="0">
   <title>นักเรียน — คลินิกวิชาการ PCSHSPT</title>
   <link rel="icon" href="assets/logo.png" type="image/png">
-  <link rel="stylesheet" href="css/style.css?v=2569_21">
+  <link rel="stylesheet" href="css/style.css?v=2569_22">
   <style>
     .student-box { max-width: 460px; }
     .student-box.wide { max-width: 760px; }
@@ -109,10 +109,10 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
 <script src="js/firebase-config.js?v=2569_17"></script>
-<script src="js/supabase-api.js?v=2569_26"></script>
-<script src="js/db.js?v=2569_25"></script>
+<script src="js/supabase-api.js?v=2569_27"></script>
+<script src="js/db.js?v=2569_26"></script>
 <script src="js/auth.js?v=2569_23"></script>
-<script src="js/student-auth.js?v=2569_22"></script>
+<script src="js/student-auth.js?v=2569_23"></script>
 <script>
 // รหัสผ่านเดิมสำหรับฟอร์มเปลี่ยนรหัส (login ทำที่หน้า login.html จึงต้องให้นักเรียนพิมพ์รหัสเดิมเอง)
 let justLoggedInPassword = '';
@@ -279,6 +279,9 @@ function renderHistoryItem(it) {
           📅 ${formatDateThai(it.date)} • 🕐 ${formatClinicTime(it.time)}<br>
           👩‍🏫 ${escapeHtml(it.teacher || '–')} • ${it.mode === 'online' ? '<span class="badge badge-online">💻 เรียนออนไลน์</span>' : `📍 ${escapeHtml(it.room || '–')}`}
         </div>
+        ${/* ปุ่มเข้าเรียน: เฉพาะวิชาออนไลน์ที่ครูใส่ลิงก์ ยังไม่งดสอน และยังไม่ผ่านวันเรียน */
+          it.onlineLink && !cancelled && (toYMD(it.date) || '') >= todayStr()
+            ? `<div style="margin-top:8px;">${joinLinkButtonHtml(it.onlineLink)}</div>` : ''}
       </div>
       <div class="history-actions">
         ${cancelled ? '<span class="badge badge-red">⛔ งดสอน</span>' : ''}

@@ -8,7 +8,7 @@
   <meta http-equiv="Expires" content="0">
   <title>ตารางคลินิกวิชาการ — PCSHSPT</title>
   <link rel="icon" href="assets/logo.png" type="image/png">
-  <link rel="stylesheet" href="css/style.css?v=2569_21">
+  <link rel="stylesheet" href="css/style.css?v=2569_22">
   <style>
     /* Clinic Slot Footer & Students Button */
     .clinic-slot-footer {
@@ -475,10 +475,10 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
 <script src="js/firebase-config.js?v=2569_16"></script>
-<script src="js/supabase-api.js?v=2569_26"></script>
-<script src="js/db.js?v=2569_25"></script>
+<script src="js/supabase-api.js?v=2569_27"></script>
+<script src="js/db.js?v=2569_26"></script>
 <script src="js/auth.js?v=2569_23"></script>
-<script src="js/student-auth.js?v=2569_22"></script>
+<script src="js/student-auth.js?v=2569_23"></script>
 <script>
 // ─── INIT ─────────────────────────────────────────────────
 // หน้านี้ดูย้อนหลังได้ WEEK_LOOKBACK สัปดาห์ → โหลดเฉพาะข้อมูลตั้งแต่ช่วงนั้น (ข้อมูลไม่โตขึ้นตลอดภาค)
@@ -896,6 +896,11 @@ function formatClinicTime(timeStr) {
   return t;
 }
 
+// ปุ่มเข้าเรียนออนไลน์: เฉพาะคลินิกออนไลน์ที่ครูใส่ลิงก์ ยังไม่งดสอน และยังไม่ผ่านวันเรียน
+function joinLinkVisible(c) {
+  return Boolean(clinicJoinLink(c)) && c.status !== 'cancelled' && (toYMD(c.date) || '') >= todayStr();
+}
+
 function renderDayCard(day, clinics, teacherMap, dutyOfficer) {
   const isToday = day.isToday;
   const slotsHtml = clinics.length
@@ -925,6 +930,7 @@ function renderDayCard(day, clinics, teacherMap, dutyOfficer) {
             <div class="clinic-slot-footer">
               <span class="status-badge ${st.cls}">${st.icon} ${st.text}</span>
               <div class="clinic-slot-actions">
+                ${joinLinkVisible(c) ? joinLinkButtonHtml(clinicJoinLink(c)) : ''}
                 ${isRegOpen ? (
                   isRegLate ? `
                     <button class="btn-clinic-students" disabled
@@ -1027,6 +1033,7 @@ async function openClinicStudentsModal(clinicId) {
          title="บันทึกเข้า Google Calendar">
         📅 บันทึกลง Google Calendar
       </a>
+      ${joinLinkVisible(c) ? joinLinkButtonHtml(clinicJoinLink(c)) : ''}
     </div>
   `;
 
@@ -1276,6 +1283,7 @@ async function openStudentRegistrationModal(clinicId) {
         <div class="clinic-info-item">🕐 เวลา: <strong>${formatClinicTime(c.time)}</strong></div>
         <div class="clinic-info-item">${isOnlineClinic(c) ? '💻 รูปแบบ: <strong>เรียนออนไลน์</strong>' : `📍 สถานที่: <strong>${escapeHtml(c.room || '–')}</strong>`}</div>
       </div>
+      ${joinLinkVisible(c) ? `<div style="margin-top:8px;">${joinLinkButtonHtml(clinicJoinLink(c))} <span style="font-size:0.75rem;color:#64748b;">ลงทะเบียนแล้วกดเข้าห้องเรียนได้ตามเวลาเรียน</span></div>` : ''}
       <div class="clinic-modal-quota-box" id="student-reg-quota"></div>
     `;
   }

@@ -24,11 +24,36 @@ function isOnlineClinic(c) { return Boolean(c) && normalizeClinicMode(c.mode) ==
 // ข้อความสถานที่สำหรับแสดงผล: ออนไลน์ → "เรียนออนไลน์" (ไม่แสดงห้อง) · ออนไซต์ → ห้อง (ว่าง = '')
 function clinicPlaceText(c) { return isOnlineClinic(c) ? 'เรียนออนไลน์' : ((c && c.room) || ''); }
 const CLINIC_MODE_LABEL = { onsite: '🏫 ออนไซต์', online: '💻 ออนไลน์' };
-// ฟอร์ม: เลือก "ออนไลน์" → ซ่อนช่องห้อง/สถานที่ (ค่าห้องเดิมยังเก็บไว้ เปลี่ยนกลับเป็นออนไซต์แล้วห้องเดิมกลับมา)
-function syncRoomFieldWithMode(selectId, roomWrapId) {
+// ฟอร์ม: เลือก "ออนไลน์" → ซ่อนช่องห้อง/สถานที่ และแสดงช่องลิงก์เข้าเรียน (ถ้ามี linkWrapId)
+// ค่าที่ซ่อนยังเก็บไว้ทั้งคู่ — สลับกลับไปมาแล้วค่าเดิมกลับมา
+function syncRoomFieldWithMode(selectId, roomWrapId, linkWrapId) {
   const sel = document.getElementById(selectId);
+  const online = Boolean(sel) && sel.value === 'online';
   const wrap = document.getElementById(roomWrapId);
-  if (sel && wrap) wrap.classList.toggle('hidden', sel.value === 'online');
+  if (sel && wrap) wrap.classList.toggle('hidden', online);
+  const linkWrap = linkWrapId ? document.getElementById(linkWrapId) : null;
+  if (sel && linkWrap) linkWrap.classList.toggle('hidden', !online);
+}
+
+// ลิงก์เข้าเรียนออนไลน์ (ไม่บังคับ) — เก็บใน clinic_custom_data[id].onlineLink
+// รับเฉพาะ http/https · พิมพ์ "meet.google.com/xxx" โดยไม่มี https → เติมให้ · ค่าแปลก ๆ (เช่น javascript:) → ''
+function normalizeOnlineLink(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return '';
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = 'https://' + s.replace(/^\/+/, '');
+  try {
+    const u = new URL(s);
+    return (u.protocol === 'https:' || u.protocol === 'http:') && u.hostname.includes('.') ? u.href : '';
+  } catch (e) { return ''; }
+}
+// ลิงก์ที่ใช้แสดงจริง: เฉพาะคลินิกออนไลน์ที่มีลิงก์ถูกต้อง
+function clinicJoinLink(c) { return isOnlineClinic(c) ? normalizeOnlineLink(c && c.onlineLink) : ''; }
+// ปุ่ม "เข้าเรียนออนไลน์" (เปิดแท็บใหม่) — ไม่มีลิงก์ = ''
+function joinLinkButtonHtml(url, label) {
+  const href = normalizeOnlineLink(url);
+  if (!href) return '';
+  const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  return `<a class="btn-join-online" href="${esc(href)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="${esc(href)}">${label || '🔗 เข้าเรียนออนไลน์'}</a>`;
 }
 
 // ─── LOCALSTORAGE FALLBACK DB ─────────────────────────────
@@ -163,7 +188,8 @@ class LocalDB {
         notes: c.notes !== undefined && c.notes !== '' ? c.notes : (custom.notes || ''),
         topic: c.topic !== undefined && c.topic !== '' ? c.topic : (custom.topic || ''),
         // รูปแบบการสอน: ค่าในฐานข้อมูล (clinic_custom_data) เป็นหลัก · คลินิกเดิมที่ไม่เคยตั้ง = ออนไซต์
-        mode: normalizeClinicMode(custom.mode || c.mode)
+        mode: normalizeClinicMode(custom.mode || c.mode),
+        onlineLink: custom.onlineLink !== undefined ? custom.onlineLink : (c.onlineLink || '')
       };
     });
   }
@@ -220,6 +246,7 @@ class LocalDB {
       customData[String(c.id)] = {
         ...(customData[String(c.id)] || {}), // เก็บค่าอื่นที่มีอยู่เดิมไว้ (ไม่ทับทั้งรายการ)
         mode: normalizeClinicMode(c.mode),
+        ...(c.onlineLink !== undefined ? { onlineLink: normalizeOnlineLink(c.onlineLink) } : {}),
         time: c.time,
         notes: c.notes || '',
         topic: c.topic || '',

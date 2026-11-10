@@ -8,7 +8,7 @@
   <meta http-equiv="Expires" content="0">
   <title>ระบบครูผู้สอน — คลินิกวิชาการ PCSHSPT</title>
   <link rel="icon" href="assets/logo.png" type="image/png">
-  <link rel="stylesheet" href="css/style.css?v=2569_21">
+  <link rel="stylesheet" href="css/style.css?v=2569_22">
   <style>
     /* ─── FLOATING BOOKING WIDGET (DRAGGABLE ON MOBILE & IPAD) ─── */
     .booking-widget-wrapper {
@@ -367,7 +367,7 @@
       </div>
       <div class="form-group">
         <label class="form-label">รูปแบบการสอน</label>
-        <select class="form-control" id="edit-mode" onchange="syncRoomFieldWithMode('edit-mode', 'edit-room-group')">
+        <select class="form-control" id="edit-mode" onchange="syncRoomFieldWithMode('edit-mode', 'edit-room-group', 'edit-link-group')">
           <option value="onsite">🏫 ออนไซต์ (มาเรียนที่โรงเรียน)</option>
           <option value="online">💻 ออนไลน์ (ไม่ต้องระบุสถานที่)</option>
         </select>
@@ -375,6 +375,11 @@
       <div class="form-group" id="edit-room-group">
         <label class="form-label">สถานที่สอน (ห้อง)</label>
         <input type="text" class="form-control" id="edit-room" placeholder="เช่น ห้อง 2208">
+      </div>
+      <div class="form-group hidden" id="edit-link-group">
+        <label class="form-label">🔗 ลิงก์เข้าเรียนออนไลน์ <span class="text-xs text-muted">(ไม่บังคับ)</span></label>
+        <input type="url" class="form-control" id="edit-link" placeholder="เช่น https://meet.google.com/abc-defg-hij" autocomplete="off" inputmode="url">
+        <small class="text-muted" style="display:block;margin-top:4px;font-size:0.75rem;">* ลิงก์จะแสดงเป็นปุ่ม "เข้าเรียนออนไลน์" บนหน้าแรกและหน้าของนักเรียน ทุกคนที่เปิดเว็บเห็นลิงก์นี้ — แนะนำตั้ง Meet/Zoom ให้ต้องอนุมัติก่อนเข้าห้อง</small>
       </div>
       <div class="form-group">
         <label class="form-label">🎯 หัวข้อการสอน / เรื่องที่ติว (Topic / Objective)</label>
@@ -398,7 +403,7 @@
         <div style="margin-bottom:8px;">
           <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:0.85rem;color:#166534;">
             <input type="checkbox" id="edit-allow-registration" style="width:18px;height:18px;accent-color:#16a34a;">
-            <span>เปิดให้นักเรียนลงทะเบียนเรียนผ่านเว็บผ่านหน้าแรก</span>
+            <span>เปิดให้นักเรียนลงทะเบียนเรียนเองผ่านหน้าแรกของเว็บ</span>
           </label>
         </div>
         <div class="form-group" style="margin-bottom:0;">
@@ -433,7 +438,7 @@
       <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;padding:14px;margin-bottom:16px;">
         <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;color:#166534;font-size:0.95rem;margin-bottom:6px;">
           <input type="checkbox" id="reg-allow-toggle" style="width:20px;height:20px;accent-color:#16a34a;">
-          <span>เปิดให้นักเรียนลงทะเบียนเรียนผ่านเว็บผ่านหน้าแรก</span>
+          <span>เปิดให้นักเรียนลงทะเบียนเรียนเองผ่านหน้าแรกของเว็บ</span>
         </label>
         <div style="font-size:0.8rem;color:#15803d;margin-left:30px;">
           เมื่อเปิดใช้งาน นักเรียนจะเห็นปุ่ม <strong>"ลงทะเบียนเรียน"</strong> บนหน้าตารางสอนและสามารถเลือกชื่อเพื่อลงทะเบียนได้
@@ -499,10 +504,10 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
 <script src="js/firebase-config.js?v=2569_16"></script>
-<script src="js/supabase-api.js?v=2569_26"></script>
-<script src="js/db.js?v=2569_25"></script>
+<script src="js/supabase-api.js?v=2569_27"></script>
+<script src="js/db.js?v=2569_26"></script>
 <script src="js/auth.js?v=2569_23"></script>
-<script src="js/student-auth.js?v=2569_22"></script>
+<script src="js/student-auth.js?v=2569_23"></script>
 <script>
 // ─── BOOKING WIDGET HELPER & DRAGGABLE (TOUCH & MOUSE / MOBILE & IPAD) ─────
 let isDraggingBooking = false;
@@ -965,6 +970,7 @@ function renderClinicCard(c, teacherMap) {
           <span>👩‍🏫 ${teacherDisplayName}</span>
           <span>🕐 ${typeof formatClinicTime === 'function' ? formatClinicTime(c.time) : (c.time || '18:30–20:30 น.')}</span>
           ${isOnlineClinic(c) ? '<span class="badge badge-online">💻 เรียนออนไลน์</span>' : c.room ? `<span>📍 ${escapeHtml(c.room)}</span>` : ''}
+          ${clinicJoinLink(c) ? joinLinkButtonHtml(clinicJoinLink(c), '🔗 ลิงก์เข้าเรียน') : ''}
           <span>👥 ${c.studentCount || 0} คน</span>
         </div>
         <div class="flex items-center justify-between" style="flex-wrap:wrap;gap:8px;">
@@ -1199,7 +1205,8 @@ async function openEditClinic(clinicId) {
   document.getElementById('edit-time-end').value   = te;
   document.getElementById('edit-room').value   = c.room || '';
   document.getElementById('edit-mode').value   = normalizeClinicMode(c.mode);
-  syncRoomFieldWithMode('edit-mode', 'edit-room-group');
+  document.getElementById('edit-link').value   = c.onlineLink || '';
+  syncRoomFieldWithMode('edit-mode', 'edit-room-group', 'edit-link-group');
   document.getElementById('edit-topic').value  = c.topic || '';
   document.getElementById('edit-status').value = c.status || 'active';
 
@@ -1222,6 +1229,12 @@ async function saveClinicEdit() {
   const te      = document.getElementById('edit-time-end').value;
   const room    = document.getElementById('edit-room').value.trim();
   const mode    = normalizeClinicMode(document.getElementById('edit-mode')?.value);
+  const linkRaw = (document.getElementById('edit-link')?.value || '').trim();
+  const onlineLink = normalizeOnlineLink(linkRaw);
+  if (mode === 'online' && linkRaw && !onlineLink) {
+    showToast('ลิงก์ไม่ถูกต้อง', 'กรุณาใส่ลิงก์ที่ขึ้นต้นด้วย https:// เช่น https://meet.google.com/abc-defg-hij (หรือเว้นว่างไว้)', 'warning');
+    return;
+  }
   const topic   = (document.getElementById('edit-topic')?.value || '').trim();
   const status  = document.getElementById('edit-status').value;
   const allowRegistration = document.getElementById('edit-allow-registration')?.checked;
@@ -1279,6 +1292,7 @@ async function saveClinicEdit() {
   c.time = `${ts}–${te}`;
   c.room = room; // ออนไลน์: ห้องเดิมยังเก็บไว้ (ไม่แสดง) เผื่อเปลี่ยนกลับเป็นออนไซต์
   c.mode = mode;
+  c.onlineLink = onlineLink; // ออนไซต์: ลิงก์ยังเก็บไว้ (ไม่แสดง) เผื่อเปลี่ยนกลับเป็นออนไลน์
   c.topic = topic;
   c.status = status;
   c.allowRegistration = Boolean(allowRegistration);

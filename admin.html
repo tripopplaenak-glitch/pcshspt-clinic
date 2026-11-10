@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>ระบบ Admin — คลินิกวิชาการ PCSHSPT</title>
   <link rel="icon" href="assets/logo.png" type="image/png">
-  <link rel="stylesheet" href="css/style.css?v=2569_21">
+  <link rel="stylesheet" href="css/style.css?v=2569_22">
   <style>
     .admin-layout {
       display: grid;
@@ -1049,7 +1049,7 @@
         <div class="form-row">
           <div class="form-group">
             <label class="form-label">รูปแบบการสอน</label>
-            <select class="form-control" id="clinic-mode" onchange="syncRoomFieldWithMode('clinic-mode', 'clinic-room-group')">
+            <select class="form-control" id="clinic-mode" onchange="syncRoomFieldWithMode('clinic-mode', 'clinic-room-group', 'clinic-link-group')">
               <option value="onsite">🏫 ออนไซต์ (มาเรียนที่โรงเรียน)</option>
               <option value="online">💻 ออนไลน์</option>
             </select>
@@ -1066,6 +1066,11 @@
         <div class="form-group" id="clinic-room-group">
           <label class="form-label">ห้อง/สถานที่</label>
           <input type="text" class="form-control" id="clinic-room" placeholder="เช่น ห้อง 2208">
+        </div>
+        <div class="form-group hidden" id="clinic-link-group">
+          <label class="form-label">🔗 ลิงก์เข้าเรียนออนไลน์ <span class="text-xs text-muted">(ไม่บังคับ)</span></label>
+          <input type="url" class="form-control" id="clinic-link" placeholder="เช่น https://meet.google.com/abc-defg-hij" autocomplete="off" inputmode="url">
+          <small class="text-muted" style="display:block;margin-top:4px;font-size:0.75rem;">แสดงเป็นปุ่ม "เข้าเรียนออนไลน์" บนหน้าแรกและหน้าของนักเรียน · ทุกคนที่เปิดเว็บเห็นลิงก์นี้ แนะนำตั้ง Meet/Zoom ให้ต้องอนุมัติก่อนเข้าห้อง</small>
         </div>
         <div class="form-group">
           <label class="form-label">🎯 หัวข้อการสอน / เรื่องที่ติว (Topic / Objective)</label>
@@ -1486,10 +1491,10 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
   <script src="js/firebase-config.js?v=2569_16"></script>
-  <script src="js/supabase-api.js?v=2569_26"></script>
-  <script src="js/db.js?v=2569_25"></script>
+  <script src="js/supabase-api.js?v=2569_27"></script>
+  <script src="js/db.js?v=2569_26"></script>
   <script src="js/auth.js?v=2569_23"></script>
-  <script src="js/student-auth.js?v=2569_22"></script>
+  <script src="js/student-auth.js?v=2569_23"></script>
   <script src="js/xlsx.full.min.js"></script>
   <script>
     // ─── AUTH GUARD ───────────────────────────────────────────
@@ -2023,7 +2028,8 @@
       document.getElementById('clinic-subject').value = '';
       document.getElementById('clinic-room').value = '';
       document.getElementById('clinic-mode').value = 'onsite';
-      syncRoomFieldWithMode('clinic-mode', 'clinic-room-group');
+      document.getElementById('clinic-link').value = '';
+      syncRoomFieldWithMode('clinic-mode', 'clinic-room-group', 'clinic-link-group');
       document.getElementById('clinic-topic').value = '';
       document.getElementById('clinic-notes').value = '';
       await populateWeekSelects();
@@ -2976,6 +2982,12 @@
       const te = document.getElementById('clinic-time-end').value;
       const room = document.getElementById('clinic-room').value.trim();
       const mode = normalizeClinicMode(document.getElementById('clinic-mode').value);
+      const linkRaw = (document.getElementById('clinic-link')?.value || '').trim();
+      const onlineLink = normalizeOnlineLink(linkRaw);
+      if (mode === 'online' && linkRaw && !onlineLink) {
+        showToast('ลิงก์ไม่ถูกต้อง', 'กรุณาใส่ลิงก์ที่ขึ้นต้นด้วย https:// เช่น https://meet.google.com/abc-defg-hij (หรือเว้นว่างไว้)', 'warning');
+        return;
+      }
       const topic = (document.getElementById('clinic-topic')?.value || '').trim();
       const status = document.getElementById('clinic-status').value;
       const notes = document.getElementById('clinic-notes').value.trim();
@@ -3019,7 +3031,7 @@
         weekId, grade, dayOfWeek, date, subject, subjectName: subject,
         teacherId, teacherName: teacher ? teacher.name : '',
         time: (ts && te) ? `${ts}–${te}` : ((existing && existing.time) || '18:30–20:30'),
-        room, mode, status, notes, topic // ออนไลน์: ห้องเดิมยังเก็บไว้ (ไม่แสดง) เผื่อเปลี่ยนกลับเป็นออนไซต์
+        room, mode, onlineLink, status, notes, topic // ออนไลน์: ห้องเดิมยังเก็บไว้ (ไม่แสดง) เผื่อเปลี่ยนกลับเป็นออนไซต์ · ลิงก์ก็เก็บไว้เช่นกัน
       };
 
       let obj;
@@ -3069,7 +3081,8 @@
       document.getElementById('clinic-time-end').value = te;
       document.getElementById('clinic-room').value = c.room || '';
       document.getElementById('clinic-mode').value = normalizeClinicMode(c.mode);
-      syncRoomFieldWithMode('clinic-mode', 'clinic-room-group');
+      document.getElementById('clinic-link').value = c.onlineLink || '';
+      syncRoomFieldWithMode('clinic-mode', 'clinic-room-group', 'clinic-link-group');
       document.getElementById('clinic-topic').value = c.topic || '';
       document.getElementById('clinic-status').value = c.status || 'active';
       document.getElementById('clinic-notes').value = c.notes || '';
@@ -4045,6 +4058,7 @@
         if (x.notes !== undefined && (!c.notes || x.notes)) c.notes = x.notes;
         if (x.topic !== undefined) c.topic = x.topic;
         c.mode = normalizeClinicMode(x.mode);
+        if (x.onlineLink) c.onlineLink = x.onlineLink;
         if (x.subject) { c.subject = x.subject; c.subjectName = x.subject; }
         if (x.allowRegistration !== undefined) c.allowRegistration = x.allowRegistration;
         if (x.maxStudents !== undefined) c.maxStudents = x.maxStudents;
@@ -4163,7 +4177,8 @@
                 subject: c.subject || c.subjectName || '', teacherId: String(c.teacherId || ''),
                 teacherName: c.teacherName || '', allowRegistration: Boolean(c.allowRegistration),
                 maxStudents: Number(c.maxStudents) || 0,
-                ...(c.mode ? { mode: normalizeClinicMode(c.mode) } : {})
+                ...(c.mode ? { mode: normalizeClinicMode(c.mode) } : {}),
+                ...(c.onlineLink ? { onlineLink: normalizeOnlineLink(c.onlineLink) } : {})
               };
             });
             LocalDB.set('clinic_custom_data', custom);

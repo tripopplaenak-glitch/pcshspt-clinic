@@ -84,7 +84,11 @@ const StudentAuth = {
     const res = await this.callWithToken('student_history', {});
     if (res && res.ok && Array.isArray(res.items)) {
       const custom = await this.clinicCustomData();
-      res.items.forEach(it => { it.mode = normalizeClinicMode((custom[String(it.clinic_id)] || {}).mode); });
+      res.items.forEach(it => {
+        const x = custom[String(it.clinic_id)] || {};
+        it.mode = normalizeClinicMode(x.mode);
+        it.onlineLink = it.mode === 'online' ? normalizeOnlineLink(x.onlineLink) : '';
+      });
     }
     return res;
   },
