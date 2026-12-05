@@ -203,6 +203,20 @@
     .mode-tick.onsite { color: #16a34a; }
     .mode-tick.online { color: #7e22ce; }
     .scroll-hint { display: none; }
+
+    /* ─── หัวตารางย่อย: วิชา + ครูผู้สอน · ช่องลงชื่อนักเรียน (ออนไซต์) ─── */
+    .att-teacher-head {
+      display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap;
+      padding: 8px 16px; background: #f8fafc; border-top: 1px solid var(--gray-200);
+      font-family: 'Kanit', sans-serif; font-size: .92rem; color: var(--gray-800, #1e293b);
+    }
+    .att-teacher-head.first { border-top: none; }
+    .att-teacher-subject { font-weight: 700; color: #6d28d9; }
+    .att-teacher-name { font-weight: 600; color: #0369a1; }
+    .att-teacher-date { font-weight: 500; color: var(--gray-500, #64748b); font-size: .85rem; }
+    .att-teacher-count { margin-left: auto; font-size: .82rem; font-weight: 600; color: var(--gray-500, #64748b); }
+    .table-attendance-responsive th.col-sign { text-align: center; }
+    .table-attendance-responsive .col-sign { min-width: 160px; width: 35%; }
     @media (max-width: 768px) {
       .scroll-hint { display: block; text-align: right; font-size: .75rem; color: var(--gray-500); padding: 6px 10px 2px; }
     }
@@ -890,64 +904,75 @@
       applyStickyColumns(content);
     }
 
-    function renderFlatTable(rows, teacherMap) {
+    // ─── ตารางย่อยตามครู + วิชา (ทุกมุมมอง): หัวตารางบอกวิชาและครูผู้สอน · ลำดับเริ่ม 1 ใหม่ทุกตาราง
+    // ออนไซต์ → คอลัมน์สุดท้ายเป็นช่อง "ลงชื่อนักเรียน" (ใช้พิมพ์เป็นใบลงชื่อเข้าเรียน)
+    function renderTeacherBlocks(rows, teacherMap, { hideGrade = false, hideDorm = false } = {}) {
       const showDate = !document.getElementById('filter-date')?.value;
-      const sameSubject = rows.length && rows.every(r => r.subject === rows[0].subject) ? rows[0].subject : null;
-      const sameTeacherId = rows.length && rows.every(r => r.teacherId === rows[0].teacherId) ? rows[0].teacherId : null;
-      const sameTeacherName = sameTeacherId && teacherMap[sameTeacherId] ? teacherMap[sameTeacherId].name : null;
-
-      const hideSubject = !!sameSubject;
-      const hideTeacher = !!sameTeacherId;
-
-      const extraBadges = [];
-      if (sameSubject) extraBadges.push(`<span class="badge badge-purple" style="font-size:0.85rem;">${getSubjectIcon(sameSubject)} วิชา: ${sameSubject}</span>`);
-      if (sameTeacherName) extraBadges.push(`<span class="badge" style="background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;font-size:0.85rem;">👩‍🏫 ครูผู้สอน: ${sameTeacherName}</span>`);
+      const showSign = modeFilter === 'onsite';
+      const teacherName = r => (teacherMap[r.teacherId] || {}).name || '–';
+      const blocks = {};
+      rows.forEach(r => {
+        const k = [r.subject || '', r.teacherId || '', showDate ? (r.date || '') : ''].join('|');
+        (blocks[k] = blocks[k] || []).push(r);
+      });
+      const keys = Object.keys(blocks).sort((a, b) => {
+        const ra = blocks[a][0], rb = blocks[b][0];
+        return (ra.subject || '').localeCompare(rb.subject || '', 'th') ||
+          teacherName(ra).localeCompare(teacherName(rb), 'th') ||
+          String(ra.date || '').localeCompare(String(rb.date || ''));
+      });
 
       const colDefs = [
-        { key: 'no', label: 'ลำดับ', thClass: 'col-compact col-sticky-1' },
-        { key: 'name', label: 'ชื่อ-สกุล', thClass: 'col-name col-sticky-2 nowrap' },
-        { key: 'grade', label: 'ชั้น', thClass: 'col-compact' },
-        { key: 'room', label: 'ห้อง', thClass: 'col-compact' },
-        { key: 'num', label: 'เลขที่', thClass: 'col-compact' },
-        { key: 'dorm', label: 'หอพัก', thClass: 'col-compact' },
+        { label: 'ลำดับ', thClass: 'col-compact col-sticky-1' },
+        { label: 'ชื่อ-สกุล', thClass: 'col-name col-sticky-2 nowrap' },
+        !hideGrade && { label: 'ชั้น', thClass: 'col-compact' },
+        { label: 'ห้อง', thClass: 'col-compact' },
+        { label: 'เลขที่', thClass: 'col-compact' },
+        !hideDorm && { label: 'หอพัก', thClass: 'col-compact' },
         ...(modeFilter === 'all' ? MODE_TICK_COLS : []),
-        !hideSubject && { key: 'subject', label: 'วิชาที่เรียน', thClass: 'col-info nowrap' },
-        !hideTeacher && { key: 'teacher', label: 'ครูผู้สอน', thClass: 'col-info nowrap' }
+        showSign && { label: 'ลงชื่อนักเรียน', thClass: 'col-sign' }
       ].filter(Boolean);
 
+      return keys.map((k, bi) => {
+        const b = blocks[k];
+        const r0 = b[0];
+        return `
+        <div class="att-teacher-head${bi ? '' : ' first'}">
+          <span class="att-teacher-subject">${getSubjectIcon(r0.subject)} วิชา ${escapeHtml(r0.subject || '–')}</span>
+          <span class="att-teacher-name">👩‍🏫 ครูผู้สอน: ${escapeHtml(teacherName(r0))}</span>
+          ${showDate && r0.date ? `<span class="att-teacher-date">📅 ${formatDateThai(r0.date)}</span>` : ''}
+          <span class="att-teacher-count">${b.length} คน</span>
+        </div>
+        <div class="att-scroll"><table class="table-attendance-responsive" style="width:100%;margin:0;">
+          <thead>
+            <tr>
+              ${colDefs.map(c => `<th class="${c.thClass}">${c.label}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${b.map((r, i) => `<tr>
+                <td class="col-compact col-sticky-1">${i + 1}</td>
+                <td class="col-name col-sticky-2 nowrap"><strong>${escapeHtml(r.studentName || '–')}</strong></td>
+                ${!hideGrade ? `<td class="col-compact"><span class="badge badge-blue" style="font-size:0.75rem;padding:2px 5px;">ม.${r.grade}</span></td>` : ''}
+                <td class="col-compact">${r.room || '–'}</td>
+                <td class="col-compact">${r.number || '–'}</td>
+                ${!hideDorm ? `<td class="col-compact">${formatDormBadge(r.dormitory)}</td>` : ''}
+                ${modeTickCells(r)}
+                ${showSign ? '<td class="col-sign"></td>' : ''}
+              </tr>`).join('')}
+          </tbody>
+        </table></div>`;
+      }).join('');
+    }
+
+    function renderFlatTable(rows, teacherMap) {
       return `
-      ${extraBadges.length ? `
-      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-        <span style="font-size:0.85rem;color:#64748b;font-weight:600;">สรุปข้อมูลในวันที่เลือก:</span>
-        ${extraBadges.join('')}
-      </div>` : ''}
-      <div class="att-scroll"><table class="table-attendance-responsive" style="width:100%;margin:0;">
-        <thead>
-          <tr>
-            ${colDefs.map(c => `<th class="${c.thClass}">${c.label}</th>`).join('')}
-          </tr>
-        </thead>
-        <tbody>
-          ${rows.map((r, i) => {
-            const t = teacherMap[r.teacherId] || {};
-            return `<tr>
-              <td class="col-compact col-sticky-1">${i + 1}</td>
-              <td class="col-name col-sticky-2 nowrap"><strong>${escapeHtml(r.studentName || '–')}</strong></td>
-              <td class="col-compact"><span class="badge badge-blue" style="font-size:0.75rem;padding:2px 5px;">ม.${r.grade}</span></td>
-              <td class="col-compact">${r.room || '–'}</td>
-              <td class="col-compact">${r.number || '–'}</td>
-              <td class="col-compact">${formatDormBadge(r.dormitory)}</td>
-              ${modeTickCells(r)}
-              ${!hideSubject ? `<td class="col-info nowrap">${escapeHtml(r.subject || '–')}${showDate && r.date ? `<br><span style="font-size:0.75rem;color:#64748b;font-weight:500;">📅 ${formatDateThai(r.date)}</span>` : ''}</td>` : ''}
-              ${!hideTeacher ? `<td class="col-info nowrap">${escapeHtml(t.name || '–')}</td>` : ''}
-            </tr>`;
-          }).join('')}
-        </tbody>
-      </table></div>`;
+      <div style="margin-bottom:24px;border:1px solid var(--gray-200);border-radius:var(--radius-md);overflow:hidden;background:var(--white);">
+        ${renderTeacherBlocks(rows, teacherMap)}
+      </div>`;
     }
 
     function renderGroupedTable(rows, teacherMap, groupKey, keyFn, labelFn, order) {
-      const showDate = !document.getElementById('filter-date')?.value;
       const groups = {};
       rows.forEach(r => {
         const k = keyFn(r);
@@ -975,37 +1000,15 @@
         const groupRows = groups[k];
         const groupIcon = groupKey === 'grade' ? '🎓' : groupKey === 'dormitory' ? '🏠' : '📚';
 
-        // Check if all rows share the same values in this group
+        // ค่าที่เหมือนกันทั้งกลุ่ม → แสดงเป็นป้ายบนหัวกลุ่มแทนคอลัมน์ (วิชา/ครูอยู่ที่หัวตารางย่อยแล้ว)
         const sameDorm = groupRows.every(r => r.dormitory === groupRows[0].dormitory) ? groupRows[0].dormitory : null;
         const sameGrade = groupRows.every(r => String(r.grade) === String(groupRows[0].grade)) ? groupRows[0].grade : null;
-        const sameSubject = groupRows.every(r => r.subject === groupRows[0].subject) ? groupRows[0].subject : null;
-        const sameTeacherId = groupRows.every(r => r.teacherId === groupRows[0].teacherId) ? groupRows[0].teacherId : null;
-        const sameTeacherName = sameTeacherId && teacherMap[sameTeacherId] ? teacherMap[sameTeacherId].name : null;
-
-        // Smart column hiding
         const hideDorm = (groupKey === 'dormitory') || !!sameDorm;
         const hideGrade = (groupKey === 'grade') || !!sameGrade;
-        const hideSubject = (groupKey === 'subject') || !!sameSubject;
-        const hideTeacher = !!sameTeacherId;
 
-        // Group header badges
         const extraBadges = [];
         if (sameGrade && groupKey !== 'grade') extraBadges.push(`<span class="badge badge-blue">🎓 ม.${sameGrade}</span>`);
         if (sameDorm && groupKey !== 'dormitory') extraBadges.push(`<span class="badge badge-blue">${formatDormTitle(sameDorm)}</span>`);
-        if (sameSubject && groupKey !== 'subject') extraBadges.push(`<span class="badge badge-purple">${getSubjectIcon(sameSubject)} ${sameSubject}</span>`);
-        if (sameTeacherName) extraBadges.push(`<span class="badge" style="background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;">👩‍🏫 ครู${sameTeacherName}</span>`);
-
-        const colDefs = [
-          { key: 'no', label: 'ลำดับ', thClass: 'col-compact col-sticky-1' },
-          { key: 'name', label: 'ชื่อ-สกุล', thClass: 'col-name col-sticky-2 nowrap' },
-          !hideGrade && { key: 'grade', label: 'ชั้น', thClass: 'col-compact' },
-          { key: 'room', label: 'ห้อง', thClass: 'col-compact' },
-          { key: 'num', label: 'เลขที่', thClass: 'col-compact' },
-          !hideDorm && { key: 'dorm', label: 'หอพัก', thClass: 'col-compact' },
-          ...(modeFilter === 'all' ? MODE_TICK_COLS : []),
-          !hideSubject && { key: 'subject', label: 'วิชาที่เรียน', thClass: 'col-info nowrap' },
-          !hideTeacher && { key: 'teacher', label: 'ครูผู้สอน', thClass: 'col-info nowrap' }
-        ].filter(Boolean);
 
         html += `
       <div style="margin-bottom:24px;border:1px solid var(--gray-200);border-radius:var(--radius-md);overflow:hidden;background:var(--white);">
@@ -1015,29 +1018,7 @@
           ${extraBadges.length ? `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">${extraBadges.join('')}</div>` : ''}
           <span class="badge badge-blue" style="margin-left:auto;">${groupRows.length} คน</span>
         </div>
-        <div class="att-scroll"><table class="table-attendance-responsive" style="width:100%;margin:0;">
-          <thead>
-            <tr>
-              ${colDefs.map(c => `<th class="${c.thClass}">${c.label}</th>`).join('')}
-            </tr>
-          </thead>
-          <tbody>
-            ${groupRows.map((r, i) => {
-              const t = teacherMap[r.teacherId] || {};
-              return `<tr>
-                <td class="col-compact col-sticky-1">${i + 1}</td>
-                <td class="col-name col-sticky-2 nowrap"><strong>${escapeHtml(r.studentName || '–')}</strong></td>
-                ${!hideGrade ? `<td class="col-compact"><span class="badge badge-blue" style="font-size:0.75rem;padding:2px 5px;">ม.${r.grade}</span></td>` : ''}
-                <td class="col-compact">${r.room || '–'}</td>
-                <td class="col-compact">${r.number || '–'}</td>
-                ${!hideDorm ? `<td class="col-compact">${formatDormBadge(r.dormitory)}</td>` : ''}
-                ${modeTickCells(r)}
-                ${!hideSubject ? `<td class="col-info nowrap">${escapeHtml(r.subject || '–')}${showDate && r.date ? `<br><span style="font-size:0.75rem;color:#64748b;font-weight:500;">📅 ${formatDateThai(r.date)}</span>` : ''}</td>` : ''}
-                ${!hideTeacher ? `<td class="col-info nowrap">${escapeHtml(t.name || '–')}</td>` : ''}
-              </tr>`;
-            }).join('')}
-          </tbody>
-        </table></div>
+        ${renderTeacherBlocks(groupRows, teacherMap, { hideGrade, hideDorm })}
       </div>`;
       });
       return html;
@@ -1071,9 +1052,15 @@
           return Math.ceil(w) + PAD;
         });
         const flex = ths.map(th => th.classList.contains('col-name') || th.classList.contains('col-info'));
+        // ช่องลงชื่อนักเรียน (ว่าง) → อย่างน้อย 150px และได้ที่ว่างที่เหลือทั้งหมด ให้มีที่เซ็นชื่อพอ
+        const signIdx = ths.findIndex(th => th.classList.contains('col-sign'));
+        if (signIdx >= 0) natural[signIdx] = Math.max(natural[signIdx], 150);
         const sum = natural.reduce((a, b) => a + b, 0);
         let widths;
-        if (sum <= total) {
+        if (signIdx >= 0 && sum <= total) {
+          widths = natural.slice();
+          widths[signIdx] += total - sum;
+        } else if (sum <= total) {
           const extra = (total - sum) / natural.length;
           widths = natural.map(w => w + extra);
         } else {
@@ -1239,7 +1226,8 @@
             { match: 'ออนไซต์', weight: 8 },
             { match: 'ออนไลน์', weight: 8 },
             { match: 'วิชา', weight: 20 },
-            { match: 'ครูผู้สอน', weight: 18 }
+            { match: 'ครูผู้สอน', weight: 18 },
+            { match: 'ลงชื่อ', weight: 34 }
           ];
 
           const thWeights = headerThs.map(th => {
@@ -1288,6 +1276,19 @@
         cell.style.paddingLeft = '6px';
       });
 
+      // ใบลงชื่อ (ออนไซต์): แถวสูงขึ้นให้มีที่เซ็นชื่อ
+      reportDiv.querySelectorAll('table').forEach(tbl => {
+        if (!tbl.querySelector('th.col-sign')) return;
+        tbl.querySelectorAll('td').forEach(td => { td.style.paddingTop = '8px'; td.style.paddingBottom = '8px'; });
+      });
+      // หัวตารางย่อย (วิชา + ครูผู้สอน)
+      reportDiv.querySelectorAll('.att-teacher-head').forEach(h => {
+        h.style.padding = '5px 8px';
+        h.style.fontSize = '8.5pt';
+        h.style.background = '#f1f5f9';
+        h.style.borderTop = '1px solid #cbd5e1';
+      });
+
       reportDiv.querySelectorAll('.badge').forEach(b => {
         b.style.display = 'inline-block';
         b.style.padding = '1px 4px';
@@ -1319,7 +1320,7 @@
           scrollX: 0
         },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-        pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.att-group-head', '.card-header', '.stats-row'] } // ไม่ใช้ avoid-all: กล่องรายชื่อทั้งก้อนเคยถูกดันไปหน้าใหม่ เหลือหน้าแรกว่าง
+        pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.att-group-head', '.att-teacher-head', '.card-header', '.stats-row'] } // ไม่ใช้ avoid-all: กล่องรายชื่อทั้งก้อนเคยถูกดันไปหน้าใหม่ เหลือหน้าแรกว่าง
       };
 
       try {
