@@ -56,6 +56,14 @@ function joinLinkButtonHtml(url, label) {
   return `<a class="btn-join-online" href="${esc(href)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="${esc(href)}">${label || '🔗 เข้าเรียนออนไลน์'}</a>`;
 }
 
+// ชื่อคน (ครู/นักเรียน) สำหรับช่องแคบ: ขึ้นบรรทัดใหม่ได้เฉพาะระหว่างคำ (ชื่อ | นามสกุล)
+// ไม่ให้ตัดกลางนามสกุล เช่น "เจริญรุ่งเรือง / กิจ" — คืนค่าเป็น HTML ที่ escape แล้ว
+function nameHtml(name) {
+  const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  const words = String(name == null ? '' : name).trim().split(/\s+/).filter(Boolean);
+  return words.length ? words.map(w => `<span class="nw">${esc(w)}</span>`).join(' ') : '–';
+}
+
 // ─── LOCALSTORAGE FALLBACK DB ─────────────────────────────
 class LocalDB {
   static get(key)        { try { return JSON.parse(localStorage.getItem('pccpt_' + key)) || null; } catch { return null; } }

@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>ระบบ Admin — คลินิกวิชาการ PCSHSPT</title>
   <link rel="icon" href="assets/logo.png" type="image/png">
-  <link rel="stylesheet" href="css/style.css?v=2569_22">
+  <link rel="stylesheet" href="css/style.css?v=2569_23">
   <style>
     .admin-layout {
       display: grid;
@@ -30,6 +30,9 @@
     #students-table td:nth-child(2) {
       white-space: nowrap;
     }
+    /* ตารางครู/นักเรียน/เจ้าหน้าที่/สัปดาห์: ช่องไม่ตกบรรทัด (เช่น "ห้อง 1", "D1 บัวอุบล (ญ)", ปุ่มแก้ไข/ลบ)
+       ตารางกว้างกว่ากรอบ → เลื่อนซ้าย-ขวาใน .table-wrapper แทน */
+    .table-wrapper > table td { white-space: nowrap; }
 
     .admin-sidebar {
       background: var(--white);
@@ -1492,7 +1495,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
   <script src="js/firebase-config.js?v=2569_16"></script>
   <script src="js/supabase-api.js?v=2569_27"></script>
-  <script src="js/db.js?v=2569_26"></script>
+  <script src="js/db.js?v=2569_27"></script>
   <script src="js/auth.js?v=2569_23"></script>
   <script src="js/student-auth.js?v=2569_23"></script>
   <script src="js/xlsx.full.min.js"></script>
@@ -1964,16 +1967,16 @@
             </div>
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
               <div>
-                <div style="font-weight:700;font-size:0.92rem;color:var(--text);">${getSubjectIcon(c.subject)} ${escapeHtml(c.subject)}${c.topic ? ` <span class="text-xs" style="color:#16a34a;font-weight:600;">🎯 ${escapeHtml(c.topic)}</span>` : ''}</div>
-                <div style="color:var(--gray-600);font-size:0.82rem;margin-top:2px;">👩‍🏫 ${escapeHtml(t.name || '–')}</div>
+                <div style="font-weight:700;font-size:0.92rem;color:var(--text);">${getSubjectIcon(c.subject)} ${escapeHtml(c.subject)}${c.topic ? ` <span class="text-xs" style="color:#16a34a;font-weight:600;display:inline-block;">🎯 ${escapeHtml(c.topic)}</span>` : ''}</div>
+                <div style="color:var(--gray-600);font-size:0.82rem;margin-top:2px;">👩‍🏫 ${nameHtml(t.name || '–')}</div>
               </div>
               <span class="status-badge ${st.cls}" style="font-size:0.75rem;">${st.icon} ${st.text}</span>
             </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.78rem;color:var(--gray-500);border-top:1px dashed var(--gray-200);padding-top:6px;margin-top:2px;">
-              <span>📅 วัน${dayNames[c.dayOfWeek] || '–'} (${formatDateThai(c.date)})</span>
-              <span>⏰ ${timeClean} น.</span>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:0.78rem;color:var(--gray-500);border-top:1px dashed var(--gray-200);padding-top:6px;margin-top:2px;">
+              <span style="white-space:nowrap;">📅 วัน${dayNames[c.dayOfWeek] || '–'} (${formatDateThai(c.date)})</span>
+              <span style="white-space:nowrap;">⏰ ${timeClean} น.</span>
               <span>${isOnlineClinic(c) ? '💻 ออนไลน์' : `📍 ${escapeHtml(c.room || '–')}`}</span>
-              <span class="badge ${c.studentCount ? 'badge-blue' : 'badge-gray'}" style="font-weight:700;">👥 ${c.studentCount || 0} คน</span>
+              <span class="badge ${c.studentCount ? 'badge-blue' : 'badge-gray'}" style="font-weight:700;margin-left:auto;">👥 ${c.studentCount || 0} คน</span>
             </div>
           </div>
         `;

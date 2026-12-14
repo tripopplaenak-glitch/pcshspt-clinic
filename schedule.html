@@ -8,7 +8,7 @@
   <meta http-equiv="Expires" content="0">
   <title>ตารางคลินิกวิชาการ — PCSHSPT</title>
   <link rel="icon" href="assets/logo.png" type="image/png">
-  <link rel="stylesheet" href="css/style.css?v=2569_22">
+  <link rel="stylesheet" href="css/style.css?v=2569_23">
   <style>
     /* Clinic Slot Footer & Students Button */
     .clinic-slot-footer {
@@ -90,10 +90,12 @@
     }
 
     /* Modal Student Table */
+    /* จอแคบ: ตารางไม่บีบจนข้อความตกบรรทัด → เลื่อนซ้าย-ขวาในกรอบแทน */
     .cs-table-wrap {
       border: 1.5px solid var(--gray-200);
       border-radius: 12px;
-      overflow: hidden;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       margin-top: 12px;
       background: #fff;
       box-shadow: 0 1px 3px rgba(0,0,0,0.04);
@@ -112,11 +114,14 @@
       font-family: 'Kanit', sans-serif;
       border-bottom: 1.5px solid #e2e8f0;
     }
+    .cs-table th, .cs-table td { white-space: nowrap; }
     .cs-table td {
       padding: 9px 12px;
       border-bottom: 1px solid #f1f5f9;
       color: #1e293b;
     }
+    /* หัวหน้าต่าง: ครู/วันเวลา/ห้อง ขึ้นบรรทัดใหม่ทั้งก้อน ไม่ตัดกลางข้อความ */
+    #cs-modal-subtitle .sub-chunk { display: inline-block; max-width: 100%; }
     .cs-table tr:hover td {
       background: #f8fafc;
     }
@@ -476,7 +481,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
 <script src="js/firebase-config.js?v=2569_16"></script>
 <script src="js/supabase-api.js?v=2569_27"></script>
-<script src="js/db.js?v=2569_26"></script>
+<script src="js/db.js?v=2569_27"></script>
 <script src="js/auth.js?v=2569_23"></script>
 <script src="js/student-auth.js?v=2569_23"></script>
 <script>
@@ -923,7 +928,7 @@ function renderDayCard(day, clinics, teacherMap, dutyOfficer) {
               <span style="word-break:break-word;">${escapeHtml(c.topic)}</span>
             </div>` : ''}
             <div class="clinic-meta">
-              <span>👩‍🏫 ${teacherDisplayName}</span>
+              <span>👩‍🏫 <span>${nameHtml(teacherDisplayName)}</span></span>
               <span>🕐 ${formatClinicTime(c.time)}</span>
               ${isOnlineClinic(c) ? '<span class="badge badge-online">💻 เรียนออนไลน์</span>' : c.room ? `<span>📍 ${escapeHtml(c.room)}</span>` : ''}
             </div>
@@ -1021,9 +1026,9 @@ async function openClinicStudentsModal(clinicId) {
 
   document.getElementById('cs-modal-subtitle').innerHTML = `
     <div>
-      <span>👩‍🏫 ครูผู้สอน: <strong>${escapeHtml(teacherName)}</strong></span> &bull; 
-      <span>📅 ${escapeHtml(dateStr)} (${escapeHtml(timeStr)})</span>
-      ${isOnlineClinic(c) ? ' &bull; <span>💻 เรียนออนไลน์</span>' : c.room ? ` &bull; <span>📍 ${escapeHtml(c.room)}</span>` : ''}
+      <span class="sub-chunk">👩‍🏫 ครูผู้สอน: <strong>${escapeHtml(teacherName)}</strong></span> &bull;
+      <span class="sub-chunk">📅 ${escapeHtml(dateStr)} (${escapeHtml(timeStr)})</span>
+      ${isOnlineClinic(c) ? ' &bull; <span class="sub-chunk">💻 เรียนออนไลน์</span>' : c.room ? ` &bull; <span class="sub-chunk">📍 ${escapeHtml(c.room)}</span>` : ''}
     </div>
     ${topicSubHtml}
     <div style="margin-top:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -1131,7 +1136,7 @@ function renderStudentListTable(list, clinic) {
           </div>
         </div>
         ${!isStudentRegWindowOpen(clinic.date) ? `
-          <span class="badge badge-gray" style="padding:6px 12px;font-size:0.82rem;">⏰ ปิดรับแล้ว (${STUDENT_REG_CUTOFF} น.) — ต้องการเข้าเรียนแจ้งครูผู้สอน</span>
+          <span class="badge badge-gray badge-wrap" style="padding:6px 12px;font-size:0.82rem;">⏰ ปิดรับแล้ว (${STUDENT_REG_CUTOFF} น.) — ต้องการเข้าเรียนแจ้งครูผู้สอน</span>
         ` : clinic.maxStudents && count >= clinic.maxStudents ? `
           <span class="badge badge-red" style="padding:6px 12px;font-size:0.82rem;">⛔ เต็มแล้ว (ปิดรับลงทะเบียน)</span>
         ` : `

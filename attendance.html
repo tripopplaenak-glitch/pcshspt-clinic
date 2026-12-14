@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>สรุปการเข้าเรียน — คลินิกวิชาการ PCSHSPT</title>
   <link rel="icon" href="assets/logo.png" type="image/png">
-  <link rel="stylesheet" href="css/style.css?v=2569_22">
+  <link rel="stylesheet" href="css/style.css?v=2569_23">
   <style>
     @media screen {
       body:not(.generating-pdf) .print-only { display: none !important; }
@@ -107,6 +107,9 @@
         margin-bottom: 2px !important;
       }
     }
+
+    /* ปุ่มแท็บหลัก: ไม่พอบรรทัดเดียว → วงเล็บขึ้นบรรทัดใหม่ทั้งก้อน (ไม่ตัดกลาง "(ม.1–ม.6)") */
+    .tab-sub { display: inline-block; white-space: nowrap; }
 
     /* ─── TAB 3: สรุปคลินิกรายวัน ─── */
     .daily-filter-bar { flex-wrap: wrap; gap: 10px; }
@@ -353,15 +356,15 @@
     <div class="tabs-container" style="display:flex;gap:10px;margin-bottom:20px;border-bottom:2.5px solid var(--gray-200);padding-bottom:12px;overflow-x:auto;">
       <button class="btn btn-primary" id="main-tab-students-btn" onclick="switchMainAttendanceTab('students')"
         style="border-radius:10px;font-weight:600;display:flex;align-items:center;gap:8px;padding:10px 20px;font-size:.95rem;">
-        <span style="font-size:1.15rem;">📋</span> 1. สรุปรายชื่อนักเรียนรายบุคคล (แยกชั้น/หอ/วิชา)
+        <span style="font-size:1.15rem;">📋</span> <span>1. สรุปรายชื่อนักเรียนรายบุคคล <span class="tab-sub">(แยกชั้น/หอ/วิชา)</span></span>
       </button>
       <button class="btn btn-outline" id="main-tab-summary-btn" onclick="switchMainAttendanceTab('summary')"
         style="border-radius:10px;font-weight:600;display:flex;align-items:center;gap:8px;padding:10px 20px;font-size:.95rem;">
-        <span style="font-size:1.15rem;">📊</span> 2. สรุปแยกรวมทุกระดับชั้น (ม.1–ม.6)
+        <span style="font-size:1.15rem;">📊</span> <span>2. สรุปแยกรวมทุกระดับชั้น <span class="tab-sub">(ม.1–ม.6)</span></span>
       </button>
       <button class="btn btn-outline" id="main-tab-daily-btn" onclick="switchMainAttendanceTab('daily')"
         style="border-radius:10px;font-weight:600;display:flex;align-items:center;gap:8px;padding:10px 20px;font-size:.95rem;">
-        <span style="font-size:1.15rem;">🗓️</span> 3. สรุปคลินิกรายวัน (ม.1–ม.6)
+        <span style="font-size:1.15rem;">🗓️</span> <span>3. สรุปคลินิกรายวัน <span class="tab-sub">(ม.1–ม.6)</span></span>
       </button>
     </div>
 
@@ -586,7 +589,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="js/firebase-config.js?v=2569_16"></script>
   <script src="js/supabase-api.js?v=2569_27"></script>
-  <script src="js/db.js?v=2569_26"></script>
+  <script src="js/db.js?v=2569_27"></script>
   <script src="js/auth.js?v=2569_23"></script>
   <script src="js/student-auth.js?v=2569_23"></script>
   <script>
@@ -1531,7 +1534,8 @@
           el.textContent = short;
           if (shrink(base)) return;
         }
-        el.textContent = full;
+        // ยาวเกินจริง ๆ → ขึ้นบรรทัดใหม่ได้เฉพาะระหว่างคำ (ชื่อ | นามสกุล) ไม่ตัดกลางชื่อ
+        el.innerHTML = full.split(/\s+/).map(w => `<span style="white-space:nowrap;">${escapeHtml(w)}</span>`).join(' ');
         el.style.whiteSpace = 'normal';
         el.style.fontSize = (minPx + 1) + 'px';
       });
@@ -1901,7 +1905,7 @@
             </div>
 
             <div style="overflow-x:auto;">
-              <table class="matrix-table combined-matrix-table" style="width:100%;border-collapse:collapse;min-width:750px;">
+              <table class="matrix-table combined-matrix-table" style="width:100%;border-collapse:collapse;min-width:${90 + 200 * activeDays.length}px;">
                 <thead>
                   <tr style="background:#f1f5f9;border-bottom:2px solid #cbd5e1;">
                     <th style="width:8%;text-align:center;padding:8px 6px;font-size:.88rem;">ระดับชั้น</th>
@@ -1985,10 +1989,10 @@
                           <span>${getSubjectIcon(c.subject || c.subjectName)}</span>
                           <span>${subj}</span>
                         </div>
-                        <div style="color:#334155;font-size:.78rem;margin-bottom:2px;">👩‍🏫 ${teacher}</div>
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
-                          ${isOnlineClinic(c) ? '<span class="badge badge-online" style="font-size:.7rem;padding:1px 6px;">💻 ออนไลน์</span>' : `<span style="font-size:.75rem;color:#64748b;">📍 ${room || '–'}</span>`}
-                          <span class="badge ${sCount > 0 ? 'badge-blue' : ''}" style="${sCount > 0 ? '' : 'background:#e2e8f0;color:#475569;'} font-size:.76rem;font-weight:700;padding:2px 6px;">
+                        <div style="color:#334155;font-size:.78rem;margin-bottom:2px;">👩‍🏫 ${nameHtml(c.teacherName || '–')}</div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:4px;">
+                          ${isOnlineClinic(c) ? '<span class="badge badge-online" style="font-size:.7rem;padding:1px 6px;">💻 ออนไลน์</span>' : `<span style="font-size:.75rem;color:#64748b;flex:1;min-width:0;">📍 ${room || '–'}</span>`}
+                          <span class="badge ${sCount > 0 ? 'badge-blue' : ''}" style="${sCount > 0 ? '' : 'background:#e2e8f0;color:#475569;'} font-size:.76rem;font-weight:700;padding:2px 6px;flex-shrink:0;white-space:nowrap;">
                             👥 ${sCount} คน
                           </span>
                         </div>

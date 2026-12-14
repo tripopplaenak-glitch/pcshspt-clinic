@@ -8,7 +8,7 @@
   <meta http-equiv="Expires" content="0">
   <title>ระบบครูผู้สอน — คลินิกวิชาการ PCSHSPT</title>
   <link rel="icon" href="assets/logo.png" type="image/png">
-  <link rel="stylesheet" href="css/style.css?v=2569_22">
+  <link rel="stylesheet" href="css/style.css?v=2569_23">
   <style>
     /* ─── FLOATING BOOKING WIDGET (DRAGGABLE ON MOBILE & IPAD) ─── */
     .booking-widget-wrapper {
@@ -178,6 +178,8 @@
         font-size: 0.84rem;
       }
     }
+    /* รายชื่อที่ลงทะเบียน (หน้าต่างตั้งค่าการลงทะเบียน): ช่องไม่ตกบรรทัด จอแคบเลื่อนซ้าย-ขวาในกรอบ */
+    .reg-list-table th, .reg-list-table td { white-space: nowrap; }
   </style>
 </head>
 <body>
@@ -282,11 +284,11 @@
 
       <!-- MULTI-ROOM SELECTOR -->
       <div style="background:var(--gray-50);border:1.5px solid var(--gray-200);border-radius:var(--radius-md);padding:10px 14px;margin-bottom:12px;">
-        <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center justify-between mb-2" style="flex-wrap:wrap;gap:6px;">
           <div style="font-weight:700;font-size:.85rem;color:var(--blue-deep);">
             🏫 เลือกห้องเรียนที่ต้องการดู / กรอกรายชื่อ:
           </div>
-          <div class="flex gap-2">
+          <div class="flex gap-2" style="flex-shrink:0;white-space:nowrap;">
             <button class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:.75rem;" onclick="selectAllRooms(true)">เลือกทุกห้อง</button>
             <button class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:.75rem;" onclick="selectAllRooms(false)">ล้างห้อง</button>
           </div>
@@ -505,7 +507,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
 <script src="js/firebase-config.js?v=2569_16"></script>
 <script src="js/supabase-api.js?v=2569_27"></script>
-<script src="js/db.js?v=2569_26"></script>
+<script src="js/db.js?v=2569_27"></script>
 <script src="js/auth.js?v=2569_23"></script>
 <script src="js/student-auth.js?v=2569_23"></script>
 <script>
@@ -967,7 +969,7 @@ function renderClinicCard(c, teacherMap) {
           <span style="word-break:break-word;">${escapeHtml(c.topic)}</span>
         </div>` : ''}
         <div class="clinic-meta" style="margin-bottom:10px;">
-          <span>👩‍🏫 ${teacherDisplayName}</span>
+          <span>👩‍🏫 <span>${nameHtml(teacherDisplayName)}</span></span>
           <span>🕐 ${typeof formatClinicTime === 'function' ? formatClinicTime(c.time) : (c.time || '18:30–20:30 น.')}</span>
           ${isOnlineClinic(c) ? '<span class="badge badge-online">💻 เรียนออนไลน์</span>' : c.room ? `<span>📍 ${escapeHtml(c.room)}</span>` : ''}
           ${clinicJoinLink(c) ? joinLinkButtonHtml(clinicJoinLink(c), '🔗 ลิงก์เข้าเรียน') : ''}
@@ -1373,8 +1375,8 @@ async function openRegistrationSettings(clinicId) {
     let studentListHtml = '';
     if (cAtt.length > 0) {
       studentListHtml = `
-        <div style="margin-top:10px;max-height:180px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:8px;background:#fff;">
-          <table style="width:100%;border-collapse:collapse;font-size:0.82rem;">
+        <div style="margin-top:10px;max-height:180px;overflow:auto;border:1px solid #e2e8f0;border-radius:8px;background:#fff;">
+          <table class="reg-list-table" style="width:100%;border-collapse:collapse;font-size:0.82rem;">
             <thead>
               <tr style="background:#f1f5f9;border-bottom:1px solid #e2e8f0;text-align:left;">
                 <th style="padding:6px 10px;">ที่</th>
@@ -1402,8 +1404,8 @@ async function openRegistrationSettings(clinicId) {
 
     summaryEl.innerHTML = `
       <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <span style="font-weight:700;font-size:0.88rem;color:#1e293b;">สถานะปัจจุบัน:</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+          <span style="font-weight:700;font-size:0.88rem;color:#1e293b;white-space:nowrap;">สถานะปัจจุบัน:</span>
           <span class="badge ${isFull ? 'badge-red' : (c.allowRegistration ? 'badge-green' : '')}" style="${!c.allowRegistration ? 'background:#e2e8f0;color:#475569;' : ''}font-size:0.82rem;padding:3px 10px;">
             ${!c.allowRegistration ? '⚪ ยังไม่เปิดรับ' : (isFull ? `⛔ ครบตามจำนวนแล้ว (${currentCount}/${c.maxStudents} คน)` : `🟢 เปิดรับลงทะเบียน (${currentCount}${c.maxStudents ? '/' + c.maxStudents : ''} คน)`)}
           </span>
